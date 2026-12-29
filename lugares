@@ -1,0 +1,32 @@
+// EDITE AQUI: este é o único arquivo que você precisa mudar.
+const TITULO = "Meu Diário de Viagens";
+
+// Para um lugar novo, copie um bloco de { até }, (com a vírgula) e mude os dados.
+// data: ano-mês-dia. coordenadas: [latitude, longitude].
+// fotos: cole os links do Google Drive entre aspas, separados por vírgula.
+const LUGARES = [
+  {
+    cidade: "Rio de Janeiro",
+    pais: "Brasil",
+    data: "2024-01-15",
+    coordenadas: [-22.9068, -43.1729],
+    texto: "Exemplo: conte aqui como foi esse dia.",
+    fotos: []
+  },
+  {
+    cidade: "Gramado",
+    pais: "Brasil",
+    data: "2024-07-10",
+    coordenadas: [-29.3788, -50.8739],
+    texto: "Exemplo: o que você mais gostou?",
+    fotos: []
+  },
+  {
+    cidade: "Buenos Aires",
+    pais: "Argentina",
+    data: "2025-03-05",
+    coordenadas: [-34.6037, -58.3816],
+    texto: "Exemplo: uma lembrança que vale guardar.",
+    fotos: []
+  },
+];
