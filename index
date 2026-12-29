@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diário de Viagens</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Lora&display=swap">
+<style>
+:root{--papel:#e9ddc0;--folha:#f6efdc;--tinta:#2d2a32;--carimbo:#8c2f39;--mar:#2f5d62}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tinta);font:16px/1.6 Lora,Georgia,serif;
+ background:var(--papel) repeating-linear-gradient(transparent 0 31px,#2f5d6220 31px 32px)}
+header,main,#pagina{max-width:1100px;margin:auto;padding:16px}
+h1,h2,.mao{font-family:Caveat,cursive;line-height:1.1;margin:0}
+h1{font-size:3rem}h2{font-size:2.4rem}
+main{display:grid;grid-template-columns:1fr 280px;gap:16px}
+#mapa{height:65vh;border:8px solid var(--folha);box-shadow:0 3px 10px #0003}
+.leaflet-tile{filter:sepia(.45)}
+#lista{max-height:65vh;overflow:auto;margin:0;padding:0;list-style:none}
+#lista button{width:100%;text-align:left;background:none;border:0;border-bottom:2px dotted var(--mar);padding:8px;font:1.6rem Caveat,cursive;color:var(--tinta);cursor:pointer}
+#lista small{display:block;font:13px Lora,serif}
+.alfinete{width:18px;height:18px;border-radius:50%;background:var(--carimbo);border:2px solid #fff;box-shadow:2px 3px 4px #0006;position:relative}
+.alfinete::after{content:"";position:absolute;left:6px;top:15px;width:2px;height:13px;background:var(--tinta)}
+.data{display:inline-block;color:var(--carimbo);border:3px double;border-radius:8px;padding:2px 12px;transform:rotate(-4deg);margin:8px 0}
+#fotos{display:flex;flex-wrap:wrap;gap:24px;padding:16px 0}
+.polaroid{position:relative;width:220px;background:#fff;border:0;padding:10px 10px 36px;box-shadow:0 4px 10px #0004;transform:rotate(-2deg);cursor:pointer}
+.polaroid:nth-child(even){transform:rotate(2deg)}
+.polaroid::before{content:"";position:absolute;top:-10px;left:70px;width:80px;height:24px;background:#d8c27a99;transform:rotate(-3deg)}
+.polaroid img,.vazio{width:200px;height:200px;object-fit:cover;display:grid;place-items:center;text-align:center}
+button:focus-visible{outline:3px solid var(--mar)}
+dialog{border:0;background:#000e;color:#fff;width:100%;height:100%;max-width:100%;max-height:100%;text-align:center}
+dialog img{max-width:95%;max-height:80vh}
+dialog button{font-size:1.4rem;margin:8px;padding:6px 18px}
+@media(max-width:700px){main{grid-template-columns:1fr}#mapa{height:55vh}#lista{max-height:none}}
+</style>
+</head>
+<body>
+<header><h1 id="titulo"></h1><div id="contador" class="mao" style="font-size:1.6rem"></div></header>
+<main><div id="mapa"></div><ul id="lista"></ul></main>
+<section id="pagina" aria-live="polite"><p>Toque em um alfinete ou em um nome para abrir a página do diário.</p></section>
+<dialog id="tela">
+  <p id="aviso"></p><img id="grande" alt=""><br>
+  <button id="antes">Anterior</button><button id="fechar">Fechar</button><button id="depois">Próxima</button>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="lugares.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const novo = (tag, texto = "", classe = "") => Object.assign(document.createElement(tag), {textContent: texto, className: classe});
+
+// transforma o link de compartilhamento do Drive em endereço de imagem
+function endereco(link) {
+  const id = link.match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/);
+  return id ? "https://drive.google.com/thumbnail?id=" + (id[1] || id[2]) + "&sz=w1600" : link;
+}
+function falhou(img) {
+  img.replaceWith(novo("div", "Foto não carregou. Confira o compartilhamento no Drive.", "vazio"));
+}
+
+document.title = $("titulo").textContent = TITULO;
+const ordem = [...LUGARES].sort((a, b) => a.data.localeCompare(b.data));
+const paises = new Set(ordem.map(l => l.pais)).size;
+const cidades = new Set(ordem.map(l => l.cidade + l.pais)).size;
+$("contador").textContent = `Cidades visitadas: ${cidades}. Países: ${paises}.`;
+
+const mapa = L.map("mapa").setView([0, 0], 2);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap", maxZoom: 19}).addTo(mapa);
+const pontos = ordem.map(l => l.coordenadas);
+L.polyline(pontos, {color: "#8c2f39", weight: 2, dashArray: "2 8"}).addTo(mapa);
+if (pontos.length) mapa.fitBounds(pontos, {padding: [40, 40], maxZoom: 10});
+const icone = L.divIcon({className: "", html: '<div class="alfinete"></div>', iconSize: [18, 30], iconAnchor: [9, 30]});
+
+let fotos = [], atual = 0;
+function mostrar(i) {
+  atual = (i + fotos.length) % fotos.length;
+  $("aviso").textContent = `${atual + 1} de ${fotos.length}`;
+  $("grande").src = endereco(fotos[atual]);
+}
+$("grande").referrerPolicy = "no-referrer";
+$("grande").onerror = () => $("aviso").textContent = "Esta foto não carregou.";
+$("antes").onclick = () => mostrar(atual - 1);
+$("depois").onclick = () => mostrar(atual + 1);
+$("fechar").onclick = () => $("tela").close();
+$("tela").onkeydown = e => {
+  if (e.key === "ArrowLeft") mostrar(atual - 1);
+  if (e.key === "ArrowRight") mostrar(atual + 1);
+};
+
+function abrir(l) {
+  mapa.setView(l.coordenadas, 11);
+  const album = novo("div"); album.id = "fotos";
+  l.fotos.forEach((link, i) => {
+    const b = novo("button", "", "polaroid");
+    const img = novo("img");
+    img.referrerPolicy = "no-referrer";
+    img.alt = `Foto ${i + 1} de ${l.cidade}`;
+    img.onerror = () => falhou(img);
+    img.src = endereco(link);
+    b.append(img);
+    b.onclick = () => { fotos = l.fotos; $("tela").showModal(); mostrar(i); };
+    album.append(b);
+  });
+  if (!l.fotos.length) {
+    const p = novo("div", "", "polaroid");
+    p.append(novo("div", "Suas fotos vão aparecer aqui", "vazio"));
+    album.append(p);
+  }
+  const data = new Date(l.data + "T12:00").toLocaleDateString("pt-BR");
+  $("pagina").replaceChildren(novo("h2", `${l.cidade}, ${l.pais}`), novo("span", data, "data"), novo("p", l.texto), album);
+}
+
+ordem.forEach(l => {
+  L.marker(l.coordenadas, {icon: icone, title: l.cidade}).addTo(mapa).on("click", () => abrir(l));
+  const b = novo("button", l.cidade);
+  b.append(novo("small", l.pais));
+  b.onclick = () => { abrir(l); $("mapa").scrollIntoView({behavior: "smooth"}); };
+  const li = novo("li"); li.append(b);
+  $("lista").append(li);
+});
+</script>
+</body>
+</html>
