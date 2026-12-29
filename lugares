@@ -14,12 +14,12 @@ const LUGARES = [
     fotos: []
   },
   {
-    cidade: "Gramado",
+    cidade: "Brasilia",
     pais: "Brasil",
     data: "2024-07-10",
     coordenadas: [-29.3788, -50.8739],
     texto: "Exemplo: o que você mais gostou?",
-    fotos: []
+    fotos: [https://drive.google.com/file/d/1aHQdcolJYS9NyORIfvJsgjomY28Vyomf/view?usp=drivesdk]
   },
   {
     cidade: "Buenos Aires",
